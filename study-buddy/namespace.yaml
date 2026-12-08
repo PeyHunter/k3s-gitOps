@@ -1,0 +1,5 @@
+# Everything for study-buddy lives in one namespace, so it can be removed in one go.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: study-buddy

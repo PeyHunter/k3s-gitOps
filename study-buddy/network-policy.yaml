@@ -1,0 +1,45 @@
+# The agent may reach only DNS, the Kubernetes API and the public internet (Anthropic, GitHub).
+# The private ranges stay closed: no other pods, home network or Tailscale. k3s enforces this with kube-router.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: study-buddy
+spec:
+  podSelector:
+    matchLabels:
+      app: study-buddy
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - ports:
+        - port: 8787
+          protocol: TCP
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    # The API service IP, and the server node it forwards to (the policy may see either address).
+    - to:
+        - ipBlock:
+            cidr: 10.43.0.1/32
+      ports:
+        - port: 443
+          protocol: TCP
+    - to:
+        - ipBlock:
+            cidr: 100.96.98.57/32
+      ports:
+        - port: 6443
+          protocol: TCP
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10]
+      ports:
+        - port: 443
+        - port: 80

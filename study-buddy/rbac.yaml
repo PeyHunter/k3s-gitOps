@@ -1,0 +1,45 @@
+# The agent explains the cluster, read-only. The built-in "view" role reads most objects but never Secrets.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: study-buddy
+automountServiceAccountToken: true
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: study-buddy-view
+subjects:
+  - kind: ServiceAccount
+    name: study-buddy
+    namespace: study-buddy
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: view
+---
+# What "view" leaves out that the agent needs: Argo CD apps and pod logs. Still no Secrets.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: study-buddy-extra
+rules:
+  - apiGroups: [argoproj.io]
+    resources: [applications, appprojects]
+    verbs: [get, list, watch]
+  - apiGroups: [""]
+    resources: [pods/log]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: study-buddy-extra
+subjects:
+  - kind: ServiceAccount
+    name: study-buddy
+    namespace: study-buddy
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: study-buddy-extra

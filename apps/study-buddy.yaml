@@ -1,0 +1,19 @@
+# Manifests are copied from PeyHunter/study-buddy deploy/. The app code runs from ~/study-buddy-release on k3s-2.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: study-buddy
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/PeyHunter/k3s-gitops.git
+    targetRevision: main
+    path: study-buddy
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: study-buddy
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

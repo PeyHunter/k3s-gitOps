@@ -1,0 +1,132 @@
+# The chat site and its agent. One replica, because the data volume is ReadWriteOnce.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: study-buddy
+  labels:
+    app: study-buddy
+spec:
+  replicas: 1
+  # Stop the old pod before the new one starts: the volume is ReadWriteOnce and the hostPort is taken.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: study-buddy
+  template:
+    metadata:
+      labels:
+        app: study-buddy
+    spec:
+      # The home folder it reads and the Tailscale IP it listens on both belong to this node.
+      nodeSelector:
+        kubernetes.io/hostname: k3s-2
+      # Read-only cluster access (rbac.yaml).
+      serviceAccountName: study-buddy
+      automountServiceAccountToken: true
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: study-buddy
+          # Stock Node image; the app itself is loaded from ~/study-buddy-release (see the app volume).
+          # scripts/release.sh builds into that folder and restarts this pod. No registry needed.
+          image: node:24-bookworm
+          workingDir: /app
+          command: [node, dist/server.js]
+          ports:
+            # Tailscale-only access: the port is bound on k3s-2's Tailscale IP alone, so the site is
+            # reachable from the tailnet and not from the LAN or the internet. There is deliberately
+            # no Ingress, LoadBalancer or NodePort.
+            - name: http
+              containerPort: 8787
+              hostPort: 8787
+              hostIP: 100.72.115.84
+          env:
+            - name: PORT
+              value: "8787"
+            - name: WEB_DIR
+              value: /app/web
+            # git and npm want a writable HOME; the root filesystem is read-only.
+            - name: HOME
+              value: /tmp
+            - name: HOST_HOME
+              value: /host/home
+            - name: DATA_DIR
+              value: /data
+            - name: GITOPS_DIR
+              value: /tmp/gitops
+            - name: MODEL
+              value: claude-opus-5-5
+            - name: EFFORT
+              value: low
+            - name: ANTHROPIC_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: study-buddy-anthropic
+                  key: ANTHROPIC_API_KEY
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 20
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+            - name: home
+              mountPath: /host/home
+              readOnly: true
+            - name: app
+              mountPath: /app
+              readOnly: true
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: data
+        - name: tmp
+          emptyDir: {}
+        # The agent explains the repos in ~ and their git history. Read-only so it can never change them.
+        - name: home
+          hostPath:
+            path: /home/peyton
+            type: Directory
+        - name: app
+          hostPath:
+            path: /home/peyton/study-buddy-release
+            type: Directory
+---
+# In-cluster address only; outside access is the hostPort above.
+apiVersion: v1
+kind: Service
+metadata:
+  name: study-buddy
+spec:
+  type: ClusterIP
+  selector:
+    app: study-buddy
+  ports:
+    - name: http
+      port: 8787
+      targetPort: http
