@@ -1,0 +1,41 @@
+# Pods on k3s-2 cannot reach omarchy over Tailscale directly (their traffic leaves with a pod address Tailscale will not carry).
+# This relay runs in the node network on k3s-2 and forwards cni0:2222 to the omarchy SSH port, so the traffic leaves as k3s-2.
+# Only reachable from pods on k3s-2 (bound to the cni0 bridge address). omarchy still requires the look-only key.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: omarchy-relay
+  labels:
+    app: omarchy-relay
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: omarchy-relay
+  template:
+    metadata:
+      labels:
+        app: omarchy-relay
+    spec:
+      hostNetwork: true
+      nodeSelector:
+        kubernetes.io/hostname: k3s-2
+      automountServiceAccountToken: false
+      containers:
+        - name: socat
+          image: alpine/socat:1.8.0.3
+          command: [sh, -c]
+          args:
+            - |
+              addr=$(ip -4 -o addr show cni0 | awk "{print \$4}" | cut -d/ -f1)
+              echo "relay $addr:2222 -> 100.96.89.107:22"
+              exec socat TCP-LISTEN:2222,bind=$addr,fork,reuseaddr TCP:100.96.89.107:22,connect-timeout=5
+          resources:
+            requests: { cpu: 5m, memory: 8Mi }
+            limits: { memory: 64Mi }
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
