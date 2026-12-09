@@ -1,6 +1,7 @@
 # Argo CD syncs this folder (prune + selfHeal).
 # Secrets this folder reads, created out of band and never committed:
 #   study-buddy-anthropic: ANTHROPIC_API_KEY
+#   study-buddy-auth: PASS_HASH
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: study-buddy
@@ -10,3 +11,4 @@ resources:
   - rbac.yaml
   - app.yaml
   - network-policy.yaml
+  - ingress.yaml
