@@ -1,5 +1,5 @@
 # The agent may reach only DNS, the Kubernetes API and the public internet (Anthropic, GitHub).
-# The private ranges stay closed: no other pods, home network or Tailscale. k3s enforces this with kube-router.
+# The private ranges stay closed: no other pods, home network or Tailscale, except the omarchy reader below. k3s enforces this with kube-router.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -35,6 +35,13 @@ spec:
             cidr: 100.96.98.57/32
       ports:
         - port: 6443
+          protocol: TCP
+    # The look-only reader on the omarchy desktop, over Tailscale.
+    - to:
+        - ipBlock:
+            cidr: 100.96.89.107/32
+      ports:
+        - port: 22
           protocol: TCP
     - to:
         - ipBlock:

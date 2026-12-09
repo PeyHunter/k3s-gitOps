@@ -70,6 +70,11 @@ spec:
                   name: study-buddy-anthropic
                   key: ANTHROPIC_API_KEY
             # Login passphrase hash (npm run hash-pass). Without it the app refuses everything but /healthz.
+            # Look-only reader on the omarchy desktop (omarchy/sb-reader, installed by omarchy/setup.sh).
+            - name: OMARCHY_HOST
+              value: 100.96.89.107
+            - name: OMARCHY_KEY
+              value: /secrets/omarchy/id_ed25519
             - name: PASS_HASH
               valueFrom:
                 secretKeyRef:
@@ -90,7 +95,7 @@ spec:
               cpu: 50m
               memory: 128Mi
             limits:
-              memory: 512Mi
+              memory: 3Gi
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -107,7 +112,15 @@ spec:
             - name: app
               mountPath: /app
               readOnly: true
+            - name: omarchy-key
+              mountPath: /secrets/omarchy
+              readOnly: true
       volumes:
+        - name: omarchy-key
+          secret:
+            secretName: study-buddy-omarchy
+            defaultMode: 0440
+            optional: true
         - name: data
           persistentVolumeClaim:
             claimName: data
