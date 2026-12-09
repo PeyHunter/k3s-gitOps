@@ -18,7 +18,7 @@ roleRef:
   kind: ClusterRole
   name: view
 ---
-# What "view" leaves out that the agent needs: Argo CD apps and pod logs. Still no Secrets.
+# What "view" leaves out that the agent needs: Argo CD apps, pod logs, cluster-scoped objects. Still no Secrets.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
@@ -30,6 +30,19 @@ rules:
   - apiGroups: [""]
     resources: [pods/log]
     verbs: [get]
+  # Nodes and namespaces are cluster-scoped, so "view" cannot list them.
+  - apiGroups: [""]
+    resources: [nodes, namespaces, persistentvolumes]
+    verbs: [get, list, watch]
+  - apiGroups: [storage.k8s.io]
+    resources: [storageclasses]
+    verbs: [get, list, watch]
+  - apiGroups: [networking.k8s.io]
+    resources: [ingressclasses]
+    verbs: [get, list, watch]
+  - apiGroups: [metrics.k8s.io]
+    resources: [nodes, pods]
+    verbs: [get, list]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
