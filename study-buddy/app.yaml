@@ -92,6 +92,9 @@ spec:
             # Peyton talks Danish: Whisper is told "da" and replies are in Danish.
             - name: STT_LANGUAGE
               value: da
+            # Exam mode: Study Buddy only studies the KAOS project (~/Work/kaos on omarchy) with Peyton.
+            - name: FOCUS
+              value: kaos
             # Danish voice (Flash v2.5). Optional: without it the browser speaks Danish.
             - name: ELEVENLABS_API_KEY
               valueFrom:
