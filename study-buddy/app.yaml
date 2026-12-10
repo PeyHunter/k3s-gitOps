@@ -76,6 +76,19 @@ spec:
                   name: study-buddy-groq
                   key: GROQ_API_KEY
                   optional: true
+            # Voice on Cloudflare Workers AI (Whisper large-v3-turbo + Aura), free 10k neurons/day. Preferred over Groq when set.
+            - name: CF_ACCOUNT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: study-buddy-cloudflare
+                  key: CF_ACCOUNT_ID
+                  optional: true
+            - name: CF_AI_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: study-buddy-cloudflare
+                  key: CF_AI_TOKEN
+                  optional: true
             # Login passphrase hash (npm run hash-pass). Without it the app refuses everything but /healthz.
             # Look-only reader on the omarchy desktop (omarchy/sb-reader, installed by omarchy/setup.sh).
             # Through omarchy-relay.yaml: the cni0 bridge address of k3s-2 (podCIDR 10.42.1.0/24).
