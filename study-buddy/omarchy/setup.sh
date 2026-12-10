@@ -24,6 +24,7 @@ printf '%s\n' \
   "PasswordAuthentication no" \
   "KbdInteractiveAuthentication no" \
   | sudo tee /etc/ssh/sshd_config.d/10-study-buddy.conf >/dev/null
+sudo ssh-keygen -A >/dev/null   # a fresh install has no host keys yet
 sudo sshd -t
 sudo systemctl enable --now sshd
 sudo systemctl reload sshd
