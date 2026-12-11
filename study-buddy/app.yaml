@@ -76,6 +76,14 @@ spec:
                   name: study-buddy-groq
                   key: GROQ_API_KEY
                   optional: true
+            # xAI Grok speech-to-text (grok-voice-transcribe-2.0). When set it replaces Whisper for hearing;
+            # set VOICE_STT=cloudflare (or local) to switch back.
+            - name: XAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: study-buddy-xai
+                  key: XAI_API_KEY
+                  optional: true
             # Voice on Cloudflare Workers AI (Whisper large-v3-turbo + Aura), free 10k neurons/day. Preferred over Groq when set.
             - name: CF_ACCOUNT_ID
               valueFrom:
